@@ -31,11 +31,13 @@ def main():
         description="MQTT bridge for Hisense/Vidaa TV control",
     )
     parser.add_argument(
-        "-c", "--config",
+        "-c",
+        "--config",
         help="Path to config file (default: config.yaml)",
     )
     parser.add_argument(
-        "-v", "--version",
+        "-v",
+        "--version",
         action="version",
         version=f"vidaa2mqtt {__version__}",
     )
@@ -60,7 +62,9 @@ def main():
         sys.exit(1)
 
     # Set up logging
-    log_level = "DEBUG" if args.debug else config.get("options", {}).get("log_level", "INFO")
+    log_level = (
+        "DEBUG" if args.debug else config.get("options", {}).get("log_level", "INFO")
+    )
     setup_logging(log_level)
 
     logger = logging.getLogger(__name__)

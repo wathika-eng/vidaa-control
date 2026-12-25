@@ -59,7 +59,9 @@ def create_tv_client(tv_id: Optional[str] = None, ip: Optional[str] = None) -> V
 
     if not tv_config:
         if tv_id:
-            raise ValueError(f"TV '{tv_id}' not found. Use 'tv config list' to see available TVs.")
+            raise ValueError(
+                f"TV '{tv_id}' not found. Use 'tv config list' to see available TVs."
+            )
         raise ValueError("No default TV configured. Use 'tv config add' to add a TV.")
 
     host = tv_config.get("host")
@@ -85,7 +87,7 @@ def create_tv_client(tv_id: Optional[str] = None, ip: Optional[str] = None) -> V
 
 def cmd_power(args):
     """Toggle TV power."""
-    tv = create_tv_client(getattr(args, 'tv', None), args.ip)
+    tv = create_tv_client(getattr(args, "tv", None), args.ip)
     if tv.connect(timeout=5):
         tv.power()
         time.sleep(0.5)
@@ -99,7 +101,7 @@ def cmd_power(args):
 
 def cmd_volume(args):
     """Control volume."""
-    tv = create_tv_client(getattr(args, 'tv', None), args.ip)
+    tv = create_tv_client(getattr(args, "tv", None), args.ip)
     if tv.connect(timeout=5):
         if args.action == "up":
             for _ in range(args.amount):
@@ -141,12 +143,18 @@ def cmd_key(args):
         # Try to find closest match
         matches = [k for k in ALL_KEYS if args.key.upper() in k]
         if matches:
-            print(f"Unknown key '{args.key}'. Did you mean: {', '.join(matches)}", file=sys.stderr)
+            print(
+                f"Unknown key '{args.key}'. Did you mean: {', '.join(matches)}",
+                file=sys.stderr,
+            )
         else:
-            print(f"Unknown key '{args.key}'. Use 'tv keys' to list available keys.", file=sys.stderr)
+            print(
+                f"Unknown key '{args.key}'. Use 'tv keys' to list available keys.",
+                file=sys.stderr,
+            )
         return 1
 
-    tv = create_tv_client(getattr(args, 'tv', None), args.ip)
+    tv = create_tv_client(getattr(args, "tv", None), args.ip)
     if tv.connect(timeout=5):
         tv.send_key(key)
         time.sleep(0.3)
@@ -165,11 +173,35 @@ def cmd_keys(args):
 
     categories = {
         "Power": ["KEY_POWER"],
-        "Navigation": ["KEY_UP", "KEY_DOWN", "KEY_LEFT", "KEY_RIGHT", "KEY_OK", "KEY_ENTER"],
+        "Navigation": [
+            "KEY_UP",
+            "KEY_DOWN",
+            "KEY_LEFT",
+            "KEY_RIGHT",
+            "KEY_OK",
+            "KEY_ENTER",
+        ],
         "Menu": ["KEY_MENU", "KEY_HOME", "KEY_BACK", "KEY_RETURNS", "KEY_EXIT"],
         "Volume": ["KEY_VOLUMEUP", "KEY_VOLUMEDOWN", "KEY_MUTE"],
-        "Playback": ["KEY_PLAY", "KEY_PAUSE", "KEY_STOP", "KEY_FAST_FORWARD", "KEY_REWIND"],
-        "Numbers": ["KEY_0", "KEY_1", "KEY_2", "KEY_3", "KEY_4", "KEY_5", "KEY_6", "KEY_7", "KEY_8", "KEY_9"],
+        "Playback": [
+            "KEY_PLAY",
+            "KEY_PAUSE",
+            "KEY_STOP",
+            "KEY_FAST_FORWARD",
+            "KEY_REWIND",
+        ],
+        "Numbers": [
+            "KEY_0",
+            "KEY_1",
+            "KEY_2",
+            "KEY_3",
+            "KEY_4",
+            "KEY_5",
+            "KEY_6",
+            "KEY_7",
+            "KEY_8",
+            "KEY_9",
+        ],
         "Channels": ["KEY_CHANNELUP", "KEY_CHANNELDOWN"],
         "Colors": ["KEY_RED", "KEY_GREEN", "KEY_YELLOW", "KEY_BLUE"],
     }
@@ -195,7 +227,7 @@ def cmd_keys(args):
 
 def cmd_nav(args):
     """Navigation shortcuts."""
-    tv = create_tv_client(getattr(args, 'tv', None), args.ip)
+    tv = create_tv_client(getattr(args, "tv", None), args.ip)
     if tv.connect(timeout=5):
         action = args.action
         if action == "up":
@@ -225,7 +257,7 @@ def cmd_nav(args):
 
 def cmd_app(args):
     """Launch an app."""
-    tv = create_tv_client(getattr(args, 'tv', None), args.ip)
+    tv = create_tv_client(getattr(args, "tv", None), args.ip)
     if tv.connect(timeout=5):
         if args.name == "list":
             apps = tv.get_apps()
@@ -251,7 +283,7 @@ def cmd_app(args):
 
 def cmd_source(args):
     """Change input source."""
-    tv = create_tv_client(getattr(args, 'tv', None), args.ip)
+    tv = create_tv_client(getattr(args, "tv", None), args.ip)
     if tv.connect(timeout=5):
         if args.source == "list":
             sources = tv.get_sources()
@@ -319,10 +351,13 @@ def cmd_config(args):
 
     elif args.action == "add":
         if not args.value:
-            print("Please provide IP address: tv config add 192.168.1.100", file=sys.stderr)
+            print(
+                "Please provide IP address: tv config add 192.168.1.100",
+                file=sys.stderr,
+            )
             return 1
         ip = args.value
-        alias = args.alias if hasattr(args, 'alias') and args.alias else None
+        alias = args.alias if hasattr(args, "alias") and args.alias else None
         add_tv(ip, ip, alias=alias)  # Use IP as temporary device_id until paired
         print(f"Added TV at {ip}")
         if alias:
@@ -331,15 +366,21 @@ def cmd_config(args):
 
     elif args.action == "set-default":
         if not args.value:
-            print("Please provide TV ID or alias: tv config set-default living_room", file=sys.stderr)
+            print(
+                "Please provide TV ID or alias: tv config set-default living_room",
+                file=sys.stderr,
+            )
             return 1
         set_default_tv(args.value)
         print(f"Default TV set to: {args.value}")
 
     elif args.action == "set-alias":
-        tv_id = getattr(args, 'tv', None)
+        tv_id = getattr(args, "tv", None)
         if not tv_id:
-            print("Please specify TV with --tv: tv --tv 192.168.1.50 config set-alias bedroom", file=sys.stderr)
+            print(
+                "Please specify TV with --tv: tv --tv 192.168.1.50 config set-alias bedroom",
+                file=sys.stderr,
+            )
             return 1
         if not args.value:
             print("Please provide alias: tv config set-alias bedroom", file=sys.stderr)
@@ -352,7 +393,7 @@ def cmd_config(args):
 
 def cmd_status(args):
     """Get TV status."""
-    tv_id = getattr(args, 'tv', None)
+    tv_id = getattr(args, "tv", None)
     tv = create_tv_client(tv_id, args.ip)
     tv_config = get_tv_config(tv_id) if tv_id else get_default_tv()
     host = args.ip or (tv_config.get("host") if tv_config else "unknown")
@@ -375,17 +416,17 @@ def cmd_status(args):
 
 def cmd_discover(args):
     """Discover Vidaa TVs on the network."""
-    timeout = getattr(args, 'timeout', 5.0)
-    method = getattr(args, 'method', 'all')
-    verbose = getattr(args, 'verbose', False)
+    timeout = getattr(args, "timeout", 5.0)
+    method = getattr(args, "method", "all")
+    verbose = getattr(args, "verbose", False)
 
     print(f"Scanning for Vidaa TVs (timeout: {timeout}s)...")
 
-    if method == 'ssdp':
+    if method == "ssdp":
         devices = discover_ssdp(timeout=timeout)
-    elif method == 'udp':
+    elif method == "udp":
         devices = discover_udp(timeout=timeout)
-    elif method == 'probe' and args.ip:
+    elif method == "probe" and args.ip:
         device = probe_ip(args.ip, timeout=timeout)
         devices = {args.ip: device} if device else {}
     else:
@@ -423,12 +464,12 @@ def cmd_discover(args):
 
 def cmd_wake(args):
     """Wake TV using Wake-on-LAN."""
-    tv_id = getattr(args, 'tv', None)
+    tv_id = getattr(args, "tv", None)
     tv_config = get_tv_config(tv_id) if tv_id else get_default_tv()
 
     # Get MAC from command line or config
-    mac = getattr(args, 'mac', None)
-    host = getattr(args, 'ip', None)
+    mac = getattr(args, "mac", None)
+    host = getattr(args, "ip", None)
 
     if not mac and tv_config:
         mac = tv_config.get("device_id") or tv_config.get("mac")
@@ -442,7 +483,7 @@ def cmd_wake(args):
 
     # Format MAC if it's a device_id (no colons)
     if ":" not in mac and len(mac) == 12:
-        mac = ":".join(mac[i:i+2] for i in range(0, 12, 2))
+        mac = ":".join(mac[i : i + 2] for i in range(0, 12, 2))
 
     # Get subnet from IP for directed broadcast
     subnet = None
@@ -462,7 +503,7 @@ def cmd_wake(args):
 
 def cmd_on(args):
     """Turn TV on (wake + smart power on)."""
-    tv_id = getattr(args, 'tv', None)
+    tv_id = getattr(args, "tv", None)
     tv_config = get_tv_config(tv_id) if tv_id else get_default_tv()
 
     # First try to wake via WoL
@@ -472,7 +513,7 @@ def cmd_on(args):
         if mac:
             # Format MAC if it's a device_id
             if ":" not in mac and len(mac) == 12:
-                mac = ":".join(mac[i:i+2] for i in range(0, 12, 2))
+                mac = ":".join(mac[i : i + 2] for i in range(0, 12, 2))
 
             subnet = None
             if host:
@@ -503,7 +544,7 @@ def cmd_on(args):
 
 def cmd_off(args):
     """Turn TV off (smart power off with state check)."""
-    tv = create_tv_client(getattr(args, 'tv', None), args.ip)
+    tv = create_tv_client(getattr(args, "tv", None), args.ip)
     if tv.connect(timeout=5):
         if tv.power_off():
             print("Power off command sent.")
@@ -521,7 +562,7 @@ def cmd_monitor(args):
     from datetime import datetime
     import paho.mqtt.client as mqtt
 
-    tv_id = getattr(args, 'tv', None)
+    tv_id = getattr(args, "tv", None)
     tv_config = get_tv_config(tv_id) if tv_id else get_default_tv()
     storage = get_storage()
 
@@ -597,7 +638,9 @@ def cmd_monitor(args):
     _cli_mqtt_kwargs: dict = {}
     if hasattr(mqtt, "CallbackAPIVersion"):
         _cli_mqtt_kwargs["callback_api_version"] = mqtt.CallbackAPIVersion.VERSION1
-    client = mqtt.Client(client_id=client_id, protocol=mqtt.MQTTv311, **_cli_mqtt_kwargs)
+    client = mqtt.Client(
+        client_id=client_id, protocol=mqtt.MQTTv311, **_cli_mqtt_kwargs
+    )
     client.username_pw_set(username, password)
     client.on_connect = on_connect
     client.on_subscribe = on_subscribe
@@ -608,10 +651,11 @@ def cmd_monitor(args):
     ssl_ctx.verify_mode = ssl.CERT_NONE
     # Use absolute path for certs
     import os
+
     cert_dir = os.path.join(os.path.dirname(__file__), "certs")
     ssl_ctx.load_cert_chain(
         os.path.join(cert_dir, "vidaa_client.pem"),
-        os.path.join(cert_dir, "vidaa_client.key")
+        os.path.join(cert_dir, "vidaa_client.key"),
     )
     client.tls_set_context(ssl_ctx)
 
@@ -629,7 +673,7 @@ def cmd_monitor(args):
 
 def cmd_auth(args):
     """View or manage authentication."""
-    tv_id = getattr(args, 'tv', None)
+    tv_id = getattr(args, "tv", None)
     tv_config = get_tv_config(tv_id) if tv_id else get_default_tv()
     storage = get_storage()
 
@@ -656,7 +700,10 @@ def cmd_auth(args):
             return 0
 
         print("Authentication status:")
-        print(f"  Access token:  {'valid' if status['access_valid'] else 'EXPIRED'}", end="")
+        print(
+            f"  Access token:  {'valid' if status['access_valid'] else 'EXPIRED'}",
+            end="",
+        )
         if status["access_valid"]:
             hours = status["access_expires_in"] // 3600
             mins = (status["access_expires_in"] % 3600) // 60
@@ -664,7 +711,10 @@ def cmd_auth(args):
         else:
             print()
 
-        print(f"  Refresh token: {'valid' if status['refresh_valid'] else 'EXPIRED'}", end="")
+        print(
+            f"  Refresh token: {'valid' if status['refresh_valid'] else 'EXPIRED'}",
+            end="",
+        )
         if status["refresh_valid"]:
             days = status["refresh_expires_in"] // 86400
             hours = (status["refresh_expires_in"] % 86400) // 3600
@@ -688,7 +738,7 @@ def cmd_auth(args):
             print("Enter the PIN (or 'q' to cancel): ", end="", flush=True)
 
             pin = input().strip()
-            if pin.lower() == 'q':
+            if pin.lower() == "q":
                 print("Pairing cancelled.")
                 tv.disconnect()
                 return 1
@@ -735,7 +785,9 @@ def main():
         prog="tv",
         description="Control your Vidaa TV from the command line",
     )
-    parser.add_argument("--tv", help="TV ID or alias (uses default TV if not specified)")
+    parser.add_argument(
+        "--tv", help="TV ID or alias (uses default TV if not specified)"
+    )
     parser.add_argument("--ip", help="TV IP address (overrides --tv and config)")
 
     subparsers = parser.add_subparsers(dest="command", help="Commands")
@@ -746,8 +798,12 @@ def main():
 
     # Volume
     p_vol = subparsers.add_parser("volume", aliases=["vol"], help="Volume control")
-    p_vol.add_argument("action", choices=["up", "down", "mute", "set", "get"], help="Volume action")
-    p_vol.add_argument("amount", type=int, nargs="?", default=1, help="Amount (default: 1)")
+    p_vol.add_argument(
+        "action", choices=["up", "down", "mute", "set", "get"], help="Volume action"
+    )
+    p_vol.add_argument(
+        "amount", type=int, nargs="?", default=1, help="Amount (default: 1)"
+    )
     p_vol.set_defaults(func=cmd_volume)
 
     # Key
@@ -761,7 +817,9 @@ def main():
 
     # Navigation shortcuts
     p_nav = subparsers.add_parser("nav", help="Navigation shortcuts")
-    p_nav.add_argument("action", choices=["up", "down", "left", "right", "ok", "back", "home", "menu"])
+    p_nav.add_argument(
+        "action", choices=["up", "down", "left", "right", "ok", "back", "home", "menu"]
+    )
     p_nav.set_defaults(func=cmd_nav)
 
     # Quick navigation aliases
@@ -771,11 +829,15 @@ def main():
 
     # App
     p_app = subparsers.add_parser("app", help="Launch an app")
-    p_app.add_argument("name", help="App name (netflix, youtube, amazon, disney, hulu) or 'list'")
+    p_app.add_argument(
+        "name", help="App name (netflix, youtube, amazon, disney, hulu) or 'list'"
+    )
     p_app.set_defaults(func=cmd_app)
 
     # Source
-    p_src = subparsers.add_parser("source", aliases=["input"], help="Change input source")
+    p_src = subparsers.add_parser(
+        "source", aliases=["input"], help="Change input source"
+    )
     p_src.add_argument("source", help="Source name (hdmi1, hdmi2, tv, av) or 'list'")
     p_src.set_defaults(func=cmd_source)
 
@@ -786,7 +848,7 @@ def main():
         choices=["show", "list", "add", "set-default", "set-alias"],
         nargs="?",
         default="show",
-        help="show: display all TVs, list: list TV IDs, add: add new TV, set-default: set default TV, set-alias: set TV alias"
+        help="show: display all TVs, list: list TV IDs, add: add new TV, set-default: set default TV, set-alias: set TV alias",
     )
     p_cfg.add_argument("value", nargs="?", help="Value to set")
     p_cfg.add_argument("--alias", help="Alias when adding a TV")
@@ -797,11 +859,22 @@ def main():
     p_status.set_defaults(func=cmd_status)
 
     # Discovery
-    p_discover = subparsers.add_parser("discover", aliases=["scan"], help="Discover TVs on the network")
-    p_discover.add_argument("--timeout", "-t", type=float, default=5.0, help="Discovery timeout in seconds")
-    p_discover.add_argument("--method", "-m", choices=["all", "ssdp", "udp", "probe"], default="all",
-                           help="Discovery method (default: all)")
-    p_discover.add_argument("--verbose", "-v", action="store_true", help="Show more details")
+    p_discover = subparsers.add_parser(
+        "discover", aliases=["scan"], help="Discover TVs on the network"
+    )
+    p_discover.add_argument(
+        "--timeout", "-t", type=float, default=5.0, help="Discovery timeout in seconds"
+    )
+    p_discover.add_argument(
+        "--method",
+        "-m",
+        choices=["all", "ssdp", "udp", "probe"],
+        default="all",
+        help="Discovery method (default: all)",
+    )
+    p_discover.add_argument(
+        "--verbose", "-v", action="store_true", help="Show more details"
+    )
     p_discover.set_defaults(func=cmd_discover)
 
     # Wake-on-LAN
@@ -828,7 +901,7 @@ def main():
         choices=["status", "pair", "refresh", "clear"],
         nargs="?",
         default="status",
-        help="status: show token status, pair: pair new device, refresh: refresh token, clear: remove credentials"
+        help="status: show token status, pair: pair new device, refresh: refresh token, clear: remove credentials",
     )
     p_auth.set_defaults(func=cmd_auth)
 

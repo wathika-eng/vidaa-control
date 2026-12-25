@@ -28,10 +28,14 @@ TOPIC_VOLUME_RESPONSE = "/remoteapp/mobile/broadcast/ui_service/volume"
 TOPIC_SOURCES_RESPONSE = "/remoteapp/mobile/{client}/ui_service/data/sourcelist"
 TOPIC_APPS_RESPONSE = "/remoteapp/mobile/{client}/ui_service/data/applist"
 TOPIC_AUTH_RESPONSE = "/remoteapp/mobile/{client}/ui_service/data/authentication"
-TOPIC_AUTH_CODE_RESPONSE = "/remoteapp/mobile/{client}/ui_service/data/authenticationcode"
+TOPIC_AUTH_CODE_RESPONSE = (
+    "/remoteapp/mobile/{client}/ui_service/data/authenticationcode"
+)
 TOPIC_TOKEN_RESPONSE = "/remoteapp/mobile/{client}/platform_service/data/tokenissuance"
 TOPIC_TV_INFO_RESPONSE = "/remoteapp/mobile/{client}/platform_service/data/gettvinfo"
-TOPIC_DEVICE_INFO_RESPONSE = "/remoteapp/mobile/{client}/platform_service/data/getdeviceinfo"
+TOPIC_DEVICE_INFO_RESPONSE = (
+    "/remoteapp/mobile/{client}/platform_service/data/getdeviceinfo"
+)
 TOPIC_CAPABILITY_RESPONSE = "/remoteapp/mobile/{client}/ui_service/data/capability"
 
 # Source IDs
@@ -60,8 +64,16 @@ APPS = {
     "youtube": {"appId": "3", "name": "YouTube", "url": "youtube"},
     "amazon": {"appId": "2", "name": "Prime Video", "url": "amazon"},
     "prime": {"appId": "2", "name": "Prime Video", "url": "amazon"},
-    "disney": {"appId": "295", "name": "Disney+", "url": "https://cd-dmgz.bamgrid.com/bbd/hisense_tv/index.html"},
-    "disney+": {"appId": "295", "name": "Disney+", "url": "https://cd-dmgz.bamgrid.com/bbd/hisense_tv/index.html"},
+    "disney": {
+        "appId": "295",
+        "name": "Disney+",
+        "url": "https://cd-dmgz.bamgrid.com/bbd/hisense_tv/index.html",
+    },
+    "disney+": {
+        "appId": "295",
+        "name": "Disney+",
+        "url": "https://cd-dmgz.bamgrid.com/bbd/hisense_tv/index.html",
+    },
     "tubi": {"appId": "216", "name": "tubi", "url": "https://ott-hisense.tubitv.com"},
 }
 

@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 try:
     import yaml
+
     HAS_YAML = True
 except ImportError:
     HAS_YAML = False
@@ -25,10 +26,10 @@ _LOGGER = logging.getLogger(__name__)
 
 # Config search paths (in priority order)
 CONFIG_SEARCH_PATHS = [
-    Path("config.yaml"),                              # Current directory (primary)
-    Path("/app/config.yaml"),                         # Docker
+    Path("config.yaml"),  # Current directory (primary)
+    Path("/app/config.yaml"),  # Docker
     Path.home() / ".config" / "vidaa" / "config.yaml",  # User home
-    Path("/etc/vidaa/config.yaml"),                   # System-wide
+    Path("/etc/vidaa/config.yaml"),  # System-wide
 ]
 
 # Legacy config paths for migration
@@ -64,7 +65,9 @@ _cached_config: Optional[Dict] = None
 _cached_path: Optional[Path] = None
 
 
-def load_config(config_path: Optional[str] = None, use_cache: bool = True) -> Dict[str, Any]:
+def load_config(
+    config_path: Optional[str] = None, use_cache: bool = True
+) -> Dict[str, Any]:
     """Load configuration from SQLite, importing legacy YAML when needed.
 
     Args:
@@ -80,9 +83,11 @@ def load_config(config_path: Optional[str] = None, use_cache: bool = True) -> Di
         return _cached_config
 
     config = _deep_copy_config(DEFAULT_CONFIG)
-    database_path = Path(config_path) if config_path and Path(config_path).suffix in (
-        ".db", ".sqlite", ".sqlite3"
-    ) else get_database_path()
+    database_path = (
+        Path(config_path)
+        if config_path and Path(config_path).suffix in (".db", ".sqlite", ".sqlite3")
+        else get_database_path()
+    )
     database = SQLiteDatabase(database_path)
     stored_config = database.load_config()
     loaded_path = database.path if stored_config is not None else None
@@ -100,7 +105,7 @@ def load_config(config_path: Optional[str] = None, use_cache: bool = True) -> Di
         yaml_loaded = False
         if HAS_YAML:
             for path in search_paths:
-                if path.suffix in ('.yaml', '.yml') and path.exists():
+                if path.suffix in (".yaml", ".yml") and path.exists():
                     try:
                         with open(path) as f:
                             user_config = yaml.safe_load(f) or {}
@@ -242,8 +247,7 @@ def _apply_env_overrides(config: Dict) -> Dict:
             # Create a new TV entry from env vars
             host = default_tv_overrides["host"]
             config["tvs"][host] = deep_merge(
-                _deep_copy_config(DEFAULT_TV_CONFIG),
-                default_tv_overrides
+                _deep_copy_config(DEFAULT_TV_CONFIG), default_tv_overrides
             )
             config["default_tv"] = host
 
@@ -342,7 +346,8 @@ def list_tvs() -> List[Dict]:
     for device_id, tv_config in tvs.items():
         entry = {
             "device_id": device_id,
-            "is_default": device_id == default_tv or tv_config.get("alias") == default_tv,
+            "is_default": device_id == default_tv
+            or tv_config.get("alias") == default_tv,
             **tv_config,
         }
         result.append(entry)

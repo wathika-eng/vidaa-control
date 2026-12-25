@@ -30,7 +30,9 @@ def get_availability(device_id: str) -> list[dict]:
     ]
 
 
-def generate_media_player_discovery(config: dict, device_id: str, discovery_prefix: str) -> tuple[str, dict]:
+def generate_media_player_discovery(
+    config: dict, device_id: str, discovery_prefix: str
+) -> tuple[str, dict]:
     """Generate media player discovery payload.
 
     Returns:
@@ -76,7 +78,9 @@ def generate_media_player_discovery(config: dict, device_id: str, discovery_pref
     return topic, payload
 
 
-def generate_power_switch_discovery(config: dict, device_id: str, discovery_prefix: str) -> tuple[str, dict]:
+def generate_power_switch_discovery(
+    config: dict, device_id: str, discovery_prefix: str
+) -> tuple[str, dict]:
     """Generate switch for power control."""
     topic = f"{discovery_prefix}/switch/vidaa_{device_id}_power/config"
 
@@ -98,7 +102,9 @@ def generate_power_switch_discovery(config: dict, device_id: str, discovery_pref
     return topic, payload
 
 
-def generate_app_sensor_discovery(config: dict, device_id: str, discovery_prefix: str) -> tuple[str, dict]:
+def generate_app_sensor_discovery(
+    config: dict, device_id: str, discovery_prefix: str
+) -> tuple[str, dict]:
     """Generate sensor for current app."""
     topic = f"{discovery_prefix}/sensor/vidaa_{device_id}_app/config"
 
@@ -115,7 +121,9 @@ def generate_app_sensor_discovery(config: dict, device_id: str, discovery_prefix
     return topic, payload
 
 
-def generate_volume_discovery(config: dict, device_id: str, discovery_prefix: str) -> tuple[str, dict]:
+def generate_volume_discovery(
+    config: dict, device_id: str, discovery_prefix: str
+) -> tuple[str, dict]:
     """Generate number entity for volume control."""
     topic = f"{discovery_prefix}/number/vidaa_{device_id}_volume/config"
 
@@ -137,7 +145,9 @@ def generate_volume_discovery(config: dict, device_id: str, discovery_prefix: st
     return topic, payload
 
 
-def generate_mute_switch_discovery(config: dict, device_id: str, discovery_prefix: str) -> tuple[str, dict]:
+def generate_mute_switch_discovery(
+    config: dict, device_id: str, discovery_prefix: str
+) -> tuple[str, dict]:
     """Generate switch for mute control."""
     topic = f"{discovery_prefix}/switch/vidaa_{device_id}_mute/config"
 
@@ -160,7 +170,12 @@ def generate_mute_switch_discovery(config: dict, device_id: str, discovery_prefi
 
 
 def generate_button_discovery(
-    config: dict, device_id: str, discovery_prefix: str, button_id: str, name: str, icon: str
+    config: dict,
+    device_id: str,
+    discovery_prefix: str,
+    button_id: str,
+    name: str,
+    icon: str,
 ) -> tuple[str, dict]:
     """Generate button discovery payload for remote keys."""
     topic = f"{discovery_prefix}/button/vidaa_{device_id}_{button_id}/config"
@@ -216,19 +231,27 @@ def generate_all_discoveries(
     discoveries = []
 
     # Media player (main entity)
-    discoveries.append(generate_media_player_discovery(config, device_id, discovery_prefix))
+    discoveries.append(
+        generate_media_player_discovery(config, device_id, discovery_prefix)
+    )
 
     # Power switch (controllable)
-    discoveries.append(generate_power_switch_discovery(config, device_id, discovery_prefix))
+    discoveries.append(
+        generate_power_switch_discovery(config, device_id, discovery_prefix)
+    )
 
     # Volume control
     discoveries.append(generate_volume_discovery(config, device_id, discovery_prefix))
 
     # Mute switch
-    discoveries.append(generate_mute_switch_discovery(config, device_id, discovery_prefix))
+    discoveries.append(
+        generate_mute_switch_discovery(config, device_id, discovery_prefix)
+    )
 
     # Current app sensor
-    discoveries.append(generate_app_sensor_discovery(config, device_id, discovery_prefix))
+    discoveries.append(
+        generate_app_sensor_discovery(config, device_id, discovery_prefix)
+    )
 
     # Navigation buttons
     nav_buttons = [
@@ -244,13 +267,17 @@ def generate_all_discoveries(
 
     for button_id, name, icon in nav_buttons:
         discoveries.append(
-            generate_button_discovery(config, device_id, discovery_prefix, button_id, name, icon)
+            generate_button_discovery(
+                config, device_id, discovery_prefix, button_id, name, icon
+            )
         )
 
     # App launcher - use provided apps or defaults
     if apps is None:
         apps = ["Netflix", "YouTube", "Amazon", "Disney+", "Hulu", "Tubi"]
-    discoveries.append(generate_select_discovery(config, device_id, discovery_prefix, apps))
+    discoveries.append(
+        generate_select_discovery(config, device_id, discovery_prefix, apps)
+    )
 
     return discoveries
 

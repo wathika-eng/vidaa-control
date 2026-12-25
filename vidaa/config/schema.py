@@ -7,11 +7,11 @@ from .constants import DEFAULT_PORT, DEFAULT_BRAND, DEFAULT_CLIENT_ID
 
 # Default configuration for a single TV
 DEFAULT_TV_CONFIG: Dict[str, Any] = {
-    "host": None,                # Required - TV IP address
-    "port": DEFAULT_PORT,        # 36669
-    "alias": None,               # Friendly name for CLI (--tv alias)
-    "name": None,                # Display name (auto-populated from TV)
-    "brand": DEFAULT_BRAND,      # "his"
+    "host": None,  # Required - TV IP address
+    "port": DEFAULT_PORT,  # 36669
+    "alias": None,  # Friendly name for CLI (--tv alias)
+    "name": None,  # Display name (auto-populated from TV)
+    "brand": DEFAULT_BRAND,  # "his"
     # Auto-populated during pairing:
     # "model": None,
     # "sw_version": None,
@@ -22,20 +22,17 @@ DEFAULT_TV_CONFIG: Dict[str, Any] = {
 DEFAULT_CONFIG: Dict[str, Any] = {
     # MQTT broker settings (for vidaa2mqtt bridge)
     "mqtt": {
-        "host": None,                # Required for bridge
+        "host": None,  # Required for bridge
         "port": 1883,
         "username": None,
         "password": None,
         "discovery_prefix": "homeassistant",
         "client_id": "vidaa2mqtt",
     },
-
     # Multiple TVs - keyed by device_id
     "tvs": {},
-
     # Default TV for CLI when --tv not specified (device_id or alias)
     "default_tv": None,
-
     # Bridge operation options
     "options": {
         "poll_interval": 30,
@@ -159,4 +156,4 @@ def device_id_to_mac(device_id: str) -> str:
     if len(clean_id) != 12:
         return device_id  # Return as-is if not valid MAC length
 
-    return ":".join(clean_id[i:i+2] for i in range(0, 12, 2))
+    return ":".join(clean_id[i : i + 2] for i in range(0, 12, 2))

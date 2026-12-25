@@ -32,7 +32,9 @@ def test_create_tv_client_prefers_mac_from_tv_descriptor(monkeypatch):
         return kwargs
 
     monkeypatch.setattr(cli, "get_default_tv", lambda: {"host": "192.168.100.27"})
-    monkeypatch.setattr(cli, "probe_ip", lambda ip, **kwargs: SimpleNamespace(mac=descriptor_mac))
+    monkeypatch.setattr(
+        cli, "probe_ip", lambda ip, **kwargs: SimpleNamespace(mac=descriptor_mac)
+    )
     monkeypatch.setattr(cli, "get_mac_from_ip", lambda ip: arp_mac)
     monkeypatch.setattr(cli, "VidaaTV", create_client)
 

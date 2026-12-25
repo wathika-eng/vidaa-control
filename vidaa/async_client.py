@@ -33,7 +33,9 @@ def _get_executor() -> ThreadPoolExecutor:
     """Get or create the default thread pool executor."""
     global _DEFAULT_EXECUTOR
     if _DEFAULT_EXECUTOR is None:
-        _DEFAULT_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="vidaa")
+        _DEFAULT_EXECUTOR = ThreadPoolExecutor(
+            max_workers=4, thread_name_prefix="vidaa"
+        )
     return _DEFAULT_EXECUTOR
 
 
@@ -225,6 +227,7 @@ class AsyncVidaaTV:
         Returns:
             True if connected successfully
         """
+
         def _connect():
             client = self._ensure_client()
             return client.connect(
@@ -248,6 +251,7 @@ class AsyncVidaaTV:
         Returns:
             True if pairing request sent
         """
+
         def _start_pairing():
             client = self._ensure_client()
             return client.start_pairing()
@@ -399,13 +403,9 @@ class AsyncVidaaTV:
         Returns:
             Volume (0-100) or None if failed
         """
-        return await self._run_in_executor(
-            self._client.get_volume, timeout=timeout
-        )
+        return await self._run_in_executor(self._client.get_volume, timeout=timeout)
 
-    async def async_set_volume(
-        self, level: int, check_state: bool = False
-    ) -> bool:
+    async def async_set_volume(self, level: int, check_state: bool = False) -> bool:
         """Set volume level.
 
         Args:
@@ -426,13 +426,9 @@ class AsyncVidaaTV:
         Returns:
             List of source dicts or None
         """
-        return await self._run_in_executor(
-            self._client.get_sources, timeout=timeout
-        )
+        return await self._run_in_executor(self._client.get_sources, timeout=timeout)
 
-    async def async_set_source(
-        self, source: str, check_state: bool = False
-    ) -> bool:
+    async def async_set_source(self, source: str, check_state: bool = False) -> bool:
         """Set input source.
 
         Args:
@@ -453,9 +449,7 @@ class AsyncVidaaTV:
         Returns:
             State dict or None
         """
-        return await self._run_in_executor(
-            self._client.get_state, timeout=timeout
-        )
+        return await self._run_in_executor(self._client.get_state, timeout=timeout)
 
     async def async_is_on(self) -> bool:
         """Check if TV is powered on.
@@ -472,9 +466,7 @@ class AsyncVidaaTV:
         Returns:
             TV info dict or None
         """
-        return await self._run_in_executor(
-            self._client.get_tv_info, timeout=timeout
-        )
+        return await self._run_in_executor(self._client.get_tv_info, timeout=timeout)
 
     async def async_get_device_info(self, timeout: float = 5.0) -> Optional[dict]:
         """Get device info (model, name, version, etc).
@@ -492,9 +484,7 @@ class AsyncVidaaTV:
         Returns:
             Capability dict or None
         """
-        return await self._run_in_executor(
-            self._client.get_capability, timeout=timeout
-        )
+        return await self._run_in_executor(self._client.get_capability, timeout=timeout)
 
     # Apps
     async def async_get_apps(self, timeout: float = 5.0) -> Optional[List[dict]]:
@@ -503,13 +493,9 @@ class AsyncVidaaTV:
         Returns:
             List of app dicts or None
         """
-        return await self._run_in_executor(
-            self._client.get_apps, timeout=timeout
-        )
+        return await self._run_in_executor(self._client.get_apps, timeout=timeout)
 
-    async def async_launch_app(
-        self, app_name: str, check_state: bool = False
-    ) -> bool:
+    async def async_launch_app(self, app_name: str, check_state: bool = False) -> bool:
         """Launch an app.
 
         Args:

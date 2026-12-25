@@ -42,9 +42,9 @@ def test_token_storage_uses_sqlite_and_imports_legacy_json(monkeypatch, tmp_path
     assert storage.get_token(device_id="device-1")["access_token"] == "secret"
     assert legacy_path.exists()
     with sqlite3.connect(database_path) as connection:
-        assert connection.execute(
-            "SELECT token_key FROM auth_tokens"
-        ).fetchone() == ("device-1",)
+        assert connection.execute("SELECT token_key FROM auth_tokens").fetchone() == (
+            "device-1",
+        )
 
 
 def test_yaml_config_is_imported_once_into_database(monkeypatch, tmp_path):
@@ -90,7 +90,10 @@ def test_bridge_legacy_yaml_uses_shared_sqlite_config(monkeypatch, tmp_path):
     assert bridge_config["mqtt"]["host"] == "broker.local"
     assert bridge_config["tv"]["host"] == "192.0.2.30"
     assert bridge_config["tv"]["uuid"] == "001122334455"
-    assert SQLiteDatabase().get_setting("vidaa2mqtt.config")["tv"]["uuid"] == "001122334455"
+    assert (
+        SQLiteDatabase().get_setting("vidaa2mqtt.config")["tv"]["uuid"]
+        == "001122334455"
+    )
 
 
 def test_bridge_falls_back_to_main_sqlite_config(monkeypatch, tmp_path):

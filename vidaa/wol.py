@@ -30,7 +30,9 @@ def create_magic_packet(mac_address: str) -> bytes:
     return b"\xff" * 6 + mac_bytes * 16
 
 
-def send_wol(mac_address: str, broadcast: str = "255.255.255.255", port: int = 9) -> bool:
+def send_wol(
+    mac_address: str, broadcast: str = "255.255.255.255", port: int = 9
+) -> bool:
     """Send a Wake-on-LAN magic packet.
 
     Args:
@@ -103,9 +105,7 @@ def get_mac_from_ip(ip: str) -> Optional[str]:
     try:
         # Ping first to populate ARP cache
         subprocess.run(
-            ["ping", "-c", "1", "-W", "1", ip],
-            capture_output=True,
-            timeout=3
+            ["ping", "-c", "1", "-W", "1", ip], capture_output=True, timeout=3
         )
     except Exception:
         pass
@@ -113,10 +113,7 @@ def get_mac_from_ip(ip: str) -> Optional[str]:
     # Try 'ip neigh' first (available on modern Linux)
     try:
         result = subprocess.run(
-            ["ip", "neigh", "show", ip],
-            capture_output=True,
-            text=True,
-            timeout=3
+            ["ip", "neigh", "show", ip], capture_output=True, text=True, timeout=3
         )
         match = re.search(mac_pattern, result.stdout)
         if match:
@@ -127,10 +124,7 @@ def get_mac_from_ip(ip: str) -> Optional[str]:
     # Fallback to 'arp -n'
     try:
         result = subprocess.run(
-            ["arp", "-n", ip],
-            capture_output=True,
-            text=True,
-            timeout=3
+            ["arp", "-n", ip], capture_output=True, text=True, timeout=3
         )
         match = re.search(mac_pattern, result.stdout)
         if match:

@@ -10,7 +10,11 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .constants import DEFAULT_ACCESS_TOKEN_DAYS, DEFAULT_REFRESH_TOKEN_DAYS, DEFAULT_PORT
+from .constants import (
+    DEFAULT_ACCESS_TOKEN_DAYS,
+    DEFAULT_REFRESH_TOKEN_DAYS,
+    DEFAULT_PORT,
+)
 from .database import SQLiteDatabase, get_database_path
 
 _LOGGER = logging.getLogger(__name__)
@@ -66,7 +70,10 @@ class TokenStorage:
         imported = self._load_all()
         changed = False
         for legacy_path in dict.fromkeys(legacy_paths):
-            if legacy_path.resolve() == self.storage_path.resolve() or not legacy_path.is_file():
+            if (
+                legacy_path.resolve() == self.storage_path.resolve()
+                or not legacy_path.is_file()
+            ):
                 continue
             migration_key = f"legacy_tokens_imported:{legacy_path.resolve()}"
             if self.database.get_metadata(migration_key):
@@ -80,13 +87,20 @@ class TokenStorage:
                     changed = True
                     _LOGGER.info("Imported tokens from %s", legacy_path)
             except (json.JSONDecodeError, OSError) as exc:
-                _LOGGER.warning("Could not import legacy tokens from %s: %s", legacy_path, exc)
+                _LOGGER.warning(
+                    "Could not import legacy tokens from %s: %s", legacy_path, exc
+                )
             self.database.set_metadata(migration_key, "1")
 
         if changed:
             self._save_all(imported)
 
-    def _find_token(self, device_id: Optional[str] = None, host: Optional[str] = None, port: int = DEFAULT_PORT) -> tuple:
+    def _find_token(
+        self,
+        device_id: Optional[str] = None,
+        host: Optional[str] = None,
+        port: int = DEFAULT_PORT,
+    ) -> tuple:
         """Find token by device_id or host:port.
 
         Args:
@@ -201,9 +215,13 @@ class TokenStorage:
             "access_token": access_token,
             "refresh_token": refresh_token,
             "access_token_time": now,
-            "access_token_expires_at": now + (access_token_duration_days * 24 * 60 * 60),
+            "access_token_expires_at": now
+            + (access_token_duration_days * 24 * 60 * 60),
             "refresh_token_time": now if refresh_token else None,
-            "refresh_token_expires_at": now + (refresh_token_duration_days * 24 * 60 * 60) if refresh_token else None,
+            "refresh_token_expires_at": now
+            + (refresh_token_duration_days * 24 * 60 * 60)
+            if refresh_token
+            else None,
             "client_id": client_id,
             "mqtt_username": mqtt_username,
             "uuid": uuid,
@@ -252,7 +270,9 @@ class TokenStorage:
             del data[key]
             self._save_all(data)
 
-    def _is_expired(self, expires_at: Optional[float], buffer_seconds: int = 300) -> bool:
+    def _is_expired(
+        self, expires_at: Optional[float], buffer_seconds: int = 300
+    ) -> bool:
         """Check if a timestamp has expired (with buffer).
 
         Args:
@@ -322,16 +342,22 @@ class TokenStorage:
         devices = []
 
         for key, token_data in data.items():
-            devices.append({
-                "device_id": token_data.get("device_id", key),
-                "host": token_data.get("host"),
-                "port": token_data.get("port"),
-                "name": token_data.get("name"),
-                "model": token_data.get("model"),
-                "client_id": token_data.get("client_id"),
-                "access_token_valid": not self._is_expired(token_data.get("access_token_expires_at")),
-                "refresh_token_valid": not self._is_expired(token_data.get("refresh_token_expires_at")),
-            })
+            devices.append(
+                {
+                    "device_id": token_data.get("device_id", key),
+                    "host": token_data.get("host"),
+                    "port": token_data.get("port"),
+                    "name": token_data.get("name"),
+                    "model": token_data.get("model"),
+                    "client_id": token_data.get("client_id"),
+                    "access_token_valid": not self._is_expired(
+                        token_data.get("access_token_expires_at")
+                    ),
+                    "refresh_token_valid": not self._is_expired(
+                        token_data.get("refresh_token_expires_at")
+                    ),
+                }
+            )
 
         return devices
 

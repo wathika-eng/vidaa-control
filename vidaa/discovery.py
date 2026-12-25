@@ -307,7 +307,9 @@ def listen_ssdp(
             pass
         sock.close()
 
-    _LOGGER.debug("SSDP NOTIFY listener complete, found %d device(s)", len(found_devices))
+    _LOGGER.debug(
+        "SSDP NOTIFY listener complete, found %d device(s)", len(found_devices)
+    )
     return found_devices
 
 
@@ -405,7 +407,9 @@ def discover_udp(
                 break
 
     sock.close()
-    _LOGGER.debug("UDP broadcast discovery complete, found %d device(s)", len(found_devices))
+    _LOGGER.debug(
+        "UDP broadcast discovery complete, found %d device(s)", len(found_devices)
+    )
     return found_devices
 
 
@@ -435,13 +439,13 @@ def probe_ip(
     try:
         req = urllib.request.Request(url)
         with urllib.request.urlopen(req, timeout=timeout) as response:
-            data = response.read().decode('utf-8')
+            data = response.read().decode("utf-8")
 
         # Parse XML
         root = ET.fromstring(data)
-        ns = 'urn:schemas-upnp-org:device-1-0'
+        ns = "urn:schemas-upnp-org:device-1-0"
 
-        device_elem = root.find('.//{%s}device' % ns)
+        device_elem = root.find(".//{%s}device" % ns)
 
         name = None
         model = None
@@ -453,30 +457,30 @@ def probe_ip(
 
         if device_elem is not None:
             # Get friendly name
-            friendly = device_elem.find('{%s}friendlyName' % ns)
+            friendly = device_elem.find("{%s}friendlyName" % ns)
             if friendly is not None:
                 name = friendly.text
 
             # Get model description (contains MAC, protocol version, etc.)
-            model_desc = device_elem.find('{%s}modelDescription' % ns)
+            model_desc = device_elem.find("{%s}modelDescription" % ns)
             if model_desc is not None and model_desc.text:
                 desc_text = model_desc.text
                 # Parse key=value pairs from description
-                for line in desc_text.split('\n'):
-                    if '=' in line:
-                        key, _, value = line.partition('=')
+                for line in desc_text.split("\n"):
+                    if "=" in line:
+                        key, _, value = line.partition("=")
                         key = key.strip()
                         value = value.strip()
                         raw_data[key] = value
-                        if key == 'mac':
+                        if key == "mac":
                             mac = value
-                        elif key == 'macWifi':
+                        elif key == "macWifi":
                             mac_wifi = value
-                        elif key == 'macEthernet':
+                        elif key == "macEthernet":
                             mac_eth = value
 
             # Get model name (skip generic "Renderer")
-            model_name = device_elem.find('{%s}modelName' % ns)
+            model_name = device_elem.find("{%s}modelName" % ns)
             if model_name is not None and model_name.text != "Renderer":
                 model = model_name.text
 
@@ -485,14 +489,17 @@ def probe_ip(
             mac = mac_eth or mac_wifi
 
         # Format MAC address with colons if needed
-        if mac and ':' not in mac and len(mac) == 12:
-            mac = ':'.join(mac[i:i+2] for i in range(0, 12, 2))
+        if mac and ":" not in mac and len(mac) == 12:
+            mac = ":".join(mac[i : i + 2] for i in range(0, 12, 2))
 
         # Check for Vidaa support - only consider devices with vidaa_support=1
-        vidaa_support = raw_data.get('vidaa_support', '0')
-        if vidaa_support != '1':
-            _LOGGER.debug("Device at %s does not have vidaa_support=1 (got %s), skipping",
-                         ip, vidaa_support)
+        vidaa_support = raw_data.get("vidaa_support", "0")
+        if vidaa_support != "1":
+            _LOGGER.debug(
+                "Device at %s does not have vidaa_support=1 (got %s), skipping",
+                ip,
+                vidaa_support,
+            )
             return None
 
         device = DiscoveredTV(
@@ -500,13 +507,15 @@ def probe_ip(
             name=name,
             model=model,
             mac=mac,
-            protocol_version=raw_data.get('transport_protocol'),
+            protocol_version=raw_data.get("transport_protocol"),
             source="probe",
             discovery_method="upnp_probe",
             raw_data=raw_data,
         )
 
-        _LOGGER.info("Found Vidaa TV at %s: %s (vidaa_support=%s)", ip, name, vidaa_support)
+        _LOGGER.info(
+            "Found Vidaa TV at %s: %s (vidaa_support=%s)", ip, name, vidaa_support
+        )
         return device
 
     except urllib.error.URLError as e:

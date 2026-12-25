@@ -284,7 +284,9 @@ class VidaaMQTTBridge:
         try:
             device_info = self._tv.get_device_info(timeout=5)
             if device_info:
-                logger.info(f"Got device info: {device_info.get('tv_name')} - {device_info.get('model_name')}")
+                logger.info(
+                    f"Got device info: {device_info.get('tv_name')} - {device_info.get('model_name')}"
+                )
                 self._tv_info = device_info
 
                 # Update config with TV info (for discovery)
@@ -411,7 +413,9 @@ class VidaaMQTTBridge:
         if self._app_list:
             app_names = [app.get("name") for app in self._app_list if app.get("name")]
 
-        discoveries = generate_all_discoveries(self.config, self.device_id, apps=app_names)
+        discoveries = generate_all_discoveries(
+            self.config, self.device_id, apps=app_names
+        )
 
         for topic, payload in discoveries:
             self._broker_client.publish(topic, json.dumps(payload), qos=0, retain=True)
@@ -441,7 +445,9 @@ class VidaaMQTTBridge:
                     # Get current state (statetype, app, etc)
                     state = self._tv.get_state(timeout=3)
                     if state:
-                        logger.info(f"Poll: statetype={state.get('statetype')}, name={state.get('name', 'N/A')}")
+                        logger.info(
+                            f"Poll: statetype={state.get('statetype')}, name={state.get('name', 'N/A')}"
+                        )
                         self._process_state(state)
                     else:
                         logger.warning("Poll: get_state returned None")
@@ -453,7 +459,9 @@ class VidaaMQTTBridge:
                         self._publish_state("volume", str(volume))
 
                 else:
-                    logger.debug(f"TV not connected (tv={self._tv is not None}, connected={self._tv.is_connected if self._tv else False})")
+                    logger.debug(
+                        f"TV not connected (tv={self._tv is not None}, connected={self._tv.is_connected if self._tv else False})"
+                    )
                     # Try to reconnect
                     if self._power_state == "ON":
                         # TV might have turned off
@@ -495,7 +503,9 @@ class VidaaMQTTBridge:
         mqtt_config = self.config.get("mqtt", {})
         host = mqtt_config.get("host", "localhost")
         port = mqtt_config.get("port", 1883)
-        reconnect_interval = self.config.get("options", {}).get("reconnect_interval", 30)
+        reconnect_interval = self.config.get("options", {}).get(
+            "reconnect_interval", 30
+        )
 
         logger.info(f"Connecting to MQTT broker at {host}:{port}")
         broker_connected = False
@@ -555,6 +565,7 @@ class VidaaMQTTBridge:
 
     def run_forever(self):
         """Run the bridge until interrupted."""
+
         # Set up signal handlers
         def signal_handler(signum, frame):
             logger.info(f"Received signal {signum}")

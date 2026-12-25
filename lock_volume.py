@@ -16,11 +16,9 @@ CONNECT_TIMEOUT = 10.0
 class VolumeClient(Protocol):
     def get_volume(
         self, timeout: float = 5.0, *, use_cache: bool = True
-    ) -> Optional[int]:
-        ...
+    ) -> Optional[int]: ...
 
-    def set_volume(self, level: int) -> bool:
-        ...
+    def set_volume(self, level: int) -> bool: ...
 
 
 def positive_seconds(value: str) -> float:

@@ -58,7 +58,9 @@ def deep_merge(base: dict, override: dict) -> dict:
 def _apply_shared_config(config: dict, shared_config: dict) -> dict:
     """Use common VIDAA settings when no separate bridge config was imported."""
     mqtt = shared_config.get("mqtt", {})
-    config["mqtt"].update({key: value for key, value in mqtt.items() if value is not None})
+    config["mqtt"].update(
+        {key: value for key, value in mqtt.items() if value is not None}
+    )
     config["options"] = deep_merge(config["options"], shared_config.get("options", {}))
 
     tvs = shared_config.get("tvs", {})
@@ -93,7 +95,9 @@ def load_config(config_path: Optional[str] = None) -> dict:
         config = deep_merge(config, stored_config)
         config_path_loaded = database.path
     else:
-        search_paths = ([Path(config_path)] if config_path else []) + CONFIG_SEARCH_PATHS
+        search_paths = (
+            [Path(config_path)] if config_path else []
+        ) + CONFIG_SEARCH_PATHS
         found_config = False
         for path in dict.fromkeys(search_paths):
             if not path.is_file():
@@ -131,7 +135,9 @@ def load_config(config_path: Optional[str] = None) -> dict:
                 value = int(value)
             config[section][key] = value
 
-    config["_config_path"] = str(config_path_loaded) if config_path_loaded else "defaults"
+    config["_config_path"] = (
+        str(config_path_loaded) if config_path_loaded else "defaults"
+    )
     return config
 
 

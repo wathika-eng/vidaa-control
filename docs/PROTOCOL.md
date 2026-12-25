@@ -64,11 +64,13 @@ import time
 
 # Constants from libmqttcrypt.so
 PATTERN = "38D65DC30F45109A369A86FCE866A85B"  # From getInfo()/getSalt()
-VALUE_SUFFIX = "h!i@s#$v%i^d&a*a"              # Obfuscated "hisvidaa"
-XOR_CONST = 0x5698_1477_2b03_a968              # For username obfuscation
+VALUE_SUFFIX = "h!i@s#$v%i^d&a*a"  # Obfuscated "hisvidaa"
+XOR_CONST = 0x5698_1477_2B03_A968  # For username obfuscation
+
 
 def md5(s):
     return hashlib.md5(s.encode()).hexdigest().upper()
+
 
 def generate_credentials(uuid, brand="his", operation="vidaacommon", timestamp=None):
     """

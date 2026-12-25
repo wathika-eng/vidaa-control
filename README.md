@@ -20,12 +20,21 @@ Used by the [ha-vidaa-tv](https://github.com/tombabolewski/ha-vidaa-tv) Home Ass
 - **App launching** — Netflix, YouTube, Prime Video, Disney+, and more
 - **Wake-on-LAN** — power on from standby
 - **Sync and async clients** — `VidaaTV` and `AsyncVidaaTV`
-- **CLI tool** — `vidaa` command for interactive control
+- **CLI tool** — `tv` command for interactive control
 
 ## Installation
 
 ```bash
 pip install vidaa-control
+```
+
+This installs the `tv` command-line tool. When using a source checkout, the
+repository's `./tv` launcher uses its `.venv` directly, so you do not need to
+activate the virtual environment. Set it up once with:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
 ```
 
 ## Quick Start
@@ -34,21 +43,24 @@ pip install vidaa-control
 
 ```bash
 # Discover TVs on the network
-vidaa discover
+./tv discover
 
-# Pair with a TV (shows PIN on TV screen)
-vidaa pair 192.168.1.225
+# Add a TV, then pair it (the TV displays a PIN)
+./tv config add 192.168.1.225 --alias living-room
+./tv --tv living-room auth pair
 
 # Send commands
-vidaa key home
-vidaa volume 25
-vidaa launch netflix
-vidaa source hdmi1
+./tv --tv living-room key home
+./tv --tv living-room volume set 25
+./tv --tv living-room app netflix
+./tv --tv living-room source hdmi1
 ```
 
-To keep a TV at a chosen volume from the repository checkout, run
-`./tv lock-volume 7`. The launcher uses the repository's `.venv` interpreter
-directly, so the virtualenv does not need to be activated.
+To keep a TV at a chosen volume, run `./tv lock-volume 7`. Omit the volume to
+reuse the last saved target; `--interval 10` changes the polling interval, and
+`--tv living-room` selects a configured TV instead of the default. The lock
+checks fresh volume readings and restores the target when needed. Run
+`./tv lock-volume --help` for all options.
 
 ## Local data
 

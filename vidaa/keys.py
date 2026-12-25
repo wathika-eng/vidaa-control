@@ -81,25 +81,60 @@ ALL_KEYS = [
     # Power
     KEY_POWER,
     # Navigation
-    KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_OK, KEY_OK_LONG_PRESS,
+    KEY_UP,
+    KEY_DOWN,
+    KEY_LEFT,
+    KEY_RIGHT,
+    KEY_OK,
+    KEY_OK_LONG_PRESS,
     # Menu/Back
-    KEY_MENU, KEY_BACK, KEY_EXIT, KEY_HOME,
+    KEY_MENU,
+    KEY_BACK,
+    KEY_EXIT,
+    KEY_HOME,
     # Volume
-    KEY_VOLUME_UP, KEY_VOLUME_DOWN, KEY_MUTE, KEY_MUTE_LONG_PRESS,
+    KEY_VOLUME_UP,
+    KEY_VOLUME_DOWN,
+    KEY_MUTE,
+    KEY_MUTE_LONG_PRESS,
     # Voice
-    KEY_VOICE_UP, KEY_VOICE_DOWN,
+    KEY_VOICE_UP,
+    KEY_VOICE_DOWN,
     # Playback
-    KEY_PLAY, KEY_PAUSE, KEY_STOP, KEY_FAST_FORWARD, KEY_REWIND,
+    KEY_PLAY,
+    KEY_PAUSE,
+    KEY_STOP,
+    KEY_FAST_FORWARD,
+    KEY_REWIND,
     # Numbers
-    KEY_0, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9,
+    KEY_0,
+    KEY_1,
+    KEY_2,
+    KEY_3,
+    KEY_4,
+    KEY_5,
+    KEY_6,
+    KEY_7,
+    KEY_8,
+    KEY_9,
     # Channel
-    KEY_CHANNEL_UP, KEY_CHANNEL_DOWN, KEY_CHANNEL_DOT,
+    KEY_CHANNEL_UP,
+    KEY_CHANNEL_DOWN,
+    KEY_CHANNEL_DOT,
     # Color buttons
-    KEY_RED, KEY_GREEN, KEY_YELLOW, KEY_BLUE,
+    KEY_RED,
+    KEY_GREEN,
+    KEY_YELLOW,
+    KEY_BLUE,
     # Extras
-    KEY_SUBTITLE, KEY_INFO,
+    KEY_SUBTITLE,
+    KEY_INFO,
     # Mouse/Pointer
-    KEY_LEFT_MOUSE, KEY_UDD_LEFT_MOUSE, KEY_UDU_LEFT_MOUSE, KEY_ZOOM_IN, KEY_ZOOM_OUT,
+    KEY_LEFT_MOUSE,
+    KEY_UDD_LEFT_MOUSE,
+    KEY_UDU_LEFT_MOUSE,
+    KEY_ZOOM_IN,
+    KEY_ZOOM_OUT,
 ]
 
 # Key name mapping for CLI

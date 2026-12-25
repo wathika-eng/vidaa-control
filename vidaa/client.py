@@ -35,7 +35,12 @@ from .config import (
 )
 from .credentials import generate_credentials, generate_credentials_static
 from .keys import ALL_KEYS
-from .protocol import AuthMethod, detect_protocol, get_auth_method, get_auth_method_order
+from .protocol import (
+    AuthMethod,
+    detect_protocol,
+    get_auth_method,
+    get_auth_method_order,
+)
 from .topics import (
     APPS,
     CLIENT_ID,
@@ -143,21 +148,38 @@ class VidaaTV:
         # Auto-detect protocol if needed and dynamic auth is enabled
         if use_dynamic_auth and auth_method is None and auto_detect_protocol:
             # Check storage for a cached protocol version first (avoids HTTP request)
-            cached_pv = self._storage.get_cached_protocol_version(
-                device_id=mac_address, host=host, port=port,
-            ) if self._storage else None
+            cached_pv = (
+                self._storage.get_cached_protocol_version(
+                    device_id=mac_address,
+                    host=host,
+                    port=port,
+                )
+                if self._storage
+                else None
+            )
 
             if cached_pv is not None:
                 self._protocol_version = cached_pv
                 self._auth_method = get_auth_method(cached_pv)
-                _LOGGER.debug("Using cached protocol version: %s -> %s", cached_pv, self._auth_method.value)
+                _LOGGER.debug(
+                    "Using cached protocol version: %s -> %s",
+                    cached_pv,
+                    self._auth_method.value,
+                )
             else:
                 self._protocol_version = detect_protocol(host)
                 self._auth_method = get_auth_method(self._protocol_version)
                 if self._protocol_version is not None:
-                    _LOGGER.info("Detected protocol version: %s -> %s", self._protocol_version, self._auth_method.value)
+                    _LOGGER.info(
+                        "Detected protocol version: %s -> %s",
+                        self._protocol_version,
+                        self._auth_method.value,
+                    )
                 else:
-                    _LOGGER.warning("Could not detect protocol. Using %s auth (will try fallback if fails)", self._auth_method.value)
+                    _LOGGER.warning(
+                        "Could not detect protocol. Using %s auth (will try fallback if fails)",
+                        self._auth_method.value,
+                    )
         self._access_token: Optional[str] = None
         self._authenticated = False
         self._auth_required = False
@@ -184,7 +206,9 @@ class VidaaTV:
                     # Fall through to generate fresh credentials
                     saved_creds = None
                 else:
-                    _LOGGER.warning("Cannot generate fresh credentials without mac_address")
+                    _LOGGER.warning(
+                        "Cannot generate fresh credentials without mac_address"
+                    )
 
             elif saved_creds.get("needs_refresh"):
                 # Access token expired but refresh token valid
@@ -202,13 +226,18 @@ class VidaaTV:
                 if saved_creds.get("protocol_version"):
                     self._protocol_version = saved_creds["protocol_version"]
                 hours_left = saved_creds.get("refresh_expires_in", 0) // 3600
-                _LOGGER.info("Access token expired. Will refresh (refresh token valid for %dh)...", hours_left)
+                _LOGGER.info(
+                    "Access token expired. Will refresh (refresh token valid for %dh)...",
+                    hours_left,
+                )
 
             elif saved_creds.get("access_token"):
                 # Valid access token - use it
                 self._mqtt_client_id = saved_creds["client_id"]
                 self._username = saved_creds["mqtt_username"]
-                self._password = saved_creds["access_token"]  # KEY: accesstoken as password!
+                self._password = saved_creds[
+                    "access_token"
+                ]  # KEY: accesstoken as password!
                 self._access_token = saved_creds["access_token"]
                 self._refresh_token = saved_creds.get("refresh_token")
                 self._authenticated = True
@@ -219,7 +248,11 @@ class VidaaTV:
                 if saved_creds.get("protocol_version"):
                     self._protocol_version = saved_creds["protocol_version"]
                 hours_left = saved_creds.get("access_expires_in", 0) // 3600
-                _LOGGER.debug("Using saved credentials (valid for %dh): client_id=%s...", hours_left, self._mqtt_client_id[:30])
+                _LOGGER.debug(
+                    "Using saved credentials (valid for %dh): client_id=%s...",
+                    hours_left,
+                    self._mqtt_client_id[:30],
+                )
 
         if not saved_creds:
             # No saved credentials - need to generate or use static
@@ -234,13 +267,19 @@ class VidaaTV:
                         brand=brand,
                         auth_method=self._auth_method,
                     )
-                    auth_label = self._auth_method.value if self._auth_method else "auto"
+                    auth_label = (
+                        self._auth_method.value if self._auth_method else "auto"
+                    )
                 self._mqtt_client_id = creds.client_id
                 self._username = creds.username
                 self._password = creds.password
                 # Use MQTT client_id for topics during pairing as well
                 self.client_id = creds.client_id
-                _LOGGER.debug("Using dynamic auth (%s): client_id=%s...", auth_label, creds.client_id[:30])
+                _LOGGER.debug(
+                    "Using dynamic auth (%s): client_id=%s...",
+                    auth_label,
+                    creds.client_id[:30],
+                )
             else:
                 # Use static credentials
                 self._mqtt_client_id = f"hisense_{client_id}_{int(time.time())}"
@@ -355,7 +394,13 @@ class VidaaTV:
 
         return False
 
-    def connect(self, timeout: float = 10.0, auto_auth: bool = True, auto_refresh: bool = True, try_fallback: bool = True) -> bool:
+    def connect(
+        self,
+        timeout: float = 10.0,
+        auto_auth: bool = True,
+        auto_refresh: bool = True,
+        try_fallback: bool = True,
+    ) -> bool:
         """Connect to the TV.
 
         Args:
@@ -388,8 +433,15 @@ class VidaaTV:
             if not self._connected:
                 # Connection failed - stop loop and try fallback if enabled
                 self._client.loop_stop()
-                if try_fallback and self._protocol_version is None and self.use_dynamic_auth and self.mac_address:
-                    return self._connect_with_fallback(timeout=timeout, auto_refresh=auto_refresh)
+                if (
+                    try_fallback
+                    and self._protocol_version is None
+                    and self.use_dynamic_auth
+                    and self.mac_address
+                ):
+                    return self._connect_with_fallback(
+                        timeout=timeout, auto_refresh=auto_refresh
+                    )
                 return False
 
             # If we have a pending token refresh, do it now
@@ -407,11 +459,20 @@ class VidaaTV:
             except Exception:
                 pass
             # Try fallback on exception too
-            if try_fallback and self._protocol_version is None and self.use_dynamic_auth and self.mac_address:
-                return self._connect_with_fallback(timeout=timeout, auto_refresh=auto_refresh)
+            if (
+                try_fallback
+                and self._protocol_version is None
+                and self.use_dynamic_auth
+                and self.mac_address
+            ):
+                return self._connect_with_fallback(
+                    timeout=timeout, auto_refresh=auto_refresh
+                )
             return False
 
-    def _connect_with_fallback(self, timeout: float = 10.0, auto_refresh: bool = True) -> bool:
+    def _connect_with_fallback(
+        self, timeout: float = 10.0, auto_refresh: bool = True
+    ) -> bool:
         """Try connecting with different auth methods until one works.
 
         Called when initial connection fails and protocol was not auto-detected.
@@ -495,7 +556,9 @@ class VidaaTV:
 
                 if self._connected:
                     auth_label = method.value if method else "static"
-                    _LOGGER.info("Connected successfully with %s authentication!", auth_label)
+                    _LOGGER.info(
+                        "Connected successfully with %s authentication!", auth_label
+                    )
                     if auto_refresh and self._pending_token_refresh:
                         if not self.refresh_token(timeout=timeout):
                             _LOGGER.warning("Token refresh failed")
@@ -540,19 +603,24 @@ class VidaaTV:
 
             if self._storage:
                 stored_fp = self._storage.get_cert_fingerprint(
-                    device_id=self.mac_address, host=self.host, port=self.port,
+                    device_id=self.mac_address,
+                    host=self.host,
+                    port=self.port,
                 )
                 if stored_fp and stored_fp != fingerprint:
                     _LOGGER.warning(
                         "TV certificate fingerprint changed! "
                         "This could indicate a MITM attack or TV firmware update. "
                         "Stored: %s..., Got: %s...",
-                        stored_fp[:16], fingerprint[:16],
+                        stored_fp[:16],
+                        fingerprint[:16],
                     )
                 elif not stored_fp:
                     self._storage.save_cert_fingerprint(
                         fingerprint,
-                        device_id=self.mac_address, host=self.host, port=self.port,
+                        device_id=self.mac_address,
+                        host=self.host,
+                        port=self.port,
                     )
                     _LOGGER.debug("Stored server certificate fingerprint (TOFU)")
         except Exception as err:
@@ -571,7 +639,9 @@ class VidaaTV:
             self._client.subscribe(TOPIC_STATE_RESPONSE)
             self._client.subscribe(TOPIC_VOLUME_RESPONSE)
             # Volume change broadcasts (platform_service path)
-            self._client.subscribe("/remoteapp/mobile/broadcast/platform_service/actions/volumechange")
+            self._client.subscribe(
+                "/remoteapp/mobile/broadcast/platform_service/actions/volumechange"
+            )
             self._client.subscribe(get_topic(TOPIC_SOURCES_RESPONSE, self.client_id))
             self._client.subscribe(get_topic(TOPIC_APPS_RESPONSE, self.client_id))
 
@@ -583,7 +653,9 @@ class VidaaTV:
 
             # Subscribe to device info topics
             self._client.subscribe(get_topic(TOPIC_TV_INFO_RESPONSE, self.client_id))
-            self._client.subscribe(get_topic(TOPIC_DEVICE_INFO_RESPONSE, self.client_id))
+            self._client.subscribe(
+                get_topic(TOPIC_DEVICE_INFO_RESPONSE, self.client_id)
+            )
             self._client.subscribe(get_topic(TOPIC_CAPABILITY_RESPONSE, self.client_id))
 
             # If we have a saved token, we're already authenticated
@@ -625,7 +697,7 @@ class VidaaTV:
                                 pass
                 elif volume_type == 2:  # Mute status (0=unmuted, 1=muted)
                     mute_val = payload.get("volume_value", 0)
-                    self._cached_muted = (mute_val == 1)
+                    self._cached_muted = mute_val == 1
                 self._last_response = payload
                 self._response_event.set()
             # Handle broadcast state updates (don't trigger response event)
@@ -698,11 +770,15 @@ class VidaaTV:
                     port=self.port,
                     access_token=access_token,
                     refresh_token=refresh_token,
-                    access_token_duration_days=payload.get("accesstoken_duration_day", 7),
-                    refresh_token_duration_days=payload.get("refreshtoken_duration_day", 30),
+                    access_token_duration_days=payload.get(
+                        "accesstoken_duration_day", 7
+                    ),
+                    refresh_token_duration_days=payload.get(
+                        "refreshtoken_duration_day", 30
+                    ),
                     client_id=self._mqtt_client_id,  # Full MQTT client ID
-                    mqtt_username=self._username,    # MQTT username for reconnection
-                    uuid=self.mac_address,           # Store UUID for reference
+                    mqtt_username=self._username,  # MQTT username for reconnection
+                    uuid=self.mac_address,  # Store UUID for reference
                     auth_method=self._auth_method.value if self._auth_method else None,
                     protocol_version=self._protocol_version,
                 )
@@ -730,7 +806,9 @@ class VidaaTV:
         result = self._client.publish(topic, payload)
         return result.rc == mqtt.MQTT_ERR_SUCCESS
 
-    def _request(self, topic: str, payload: Any = "", timeout: float = 5.0) -> Optional[dict]:
+    def _request(
+        self, topic: str, payload: Any = "", timeout: float = 5.0
+    ) -> Optional[dict]:
         """Send a request and wait for response.
 
         Args:
@@ -752,7 +830,9 @@ class VidaaTV:
         return None
 
     # Authentication
-    def authenticate(self, pin: str, wait_for_response: bool = True, timeout: float = 10.0) -> bool:
+    def authenticate(
+        self, pin: str, wait_for_response: bool = True, timeout: float = 10.0
+    ) -> bool:
         """Send authentication PIN displayed on TV.
 
         Args:
@@ -848,11 +928,9 @@ class VidaaTV:
 
         # Send vidaa_app_connect to trigger PIN dialog
         topic = get_topic(TOPIC_VIDAA_CONNECT, self.client_id)
-        return self._publish(topic, {
-            "app_version": 2,
-            "connect_result": 0,
-            "device_type": "Mobile App"
-        })
+        return self._publish(
+            topic, {"app_version": 2, "connect_result": 0, "device_type": "Mobile App"}
+        )
 
     def is_authenticated(self) -> bool:
         """Check if currently authenticated with the TV."""
@@ -1057,7 +1135,9 @@ class VidaaTV:
                                     return vol
                                 except (ValueError, TypeError):
                                     pass
-                    _LOGGER.debug("Volume response: type=%s, data=%s", volume_type, response)
+                    _LOGGER.debug(
+                        "Volume response: type=%s, data=%s", volume_type, response
+                    )
         # Return cached volume if direct request failed
         if use_cache and self._cached_volume is not None:
             _LOGGER.debug("Using cached volume: %s", self._cached_volume)
@@ -1240,14 +1320,19 @@ class VidaaTV:
                         app_data = {
                             "appId": app.get("appId"),
                             "name": app.get("name"),
-                            "url": app.get("url")
+                            "url": app.get("url"),
                         }
                         break
                 else:
-                    _LOGGER.warning("App '%s' not found. Use get_apps() to see available apps.", app_name)
+                    _LOGGER.warning(
+                        "App '%s' not found. Use get_apps() to see available apps.",
+                        app_name,
+                    )
                     return False
             else:
-                _LOGGER.warning("Could not get app list. Try one of: netflix, youtube, amazon, disney, hulu")
+                _LOGGER.warning(
+                    "Could not get app list. Try one of: netflix, youtube, amazon, disney, hulu"
+                )
                 return False
 
         topic = get_topic(TOPIC_LAUNCH_APP, self.client_id)

@@ -9,10 +9,10 @@ Consolidates hardcoded values from:
 """
 
 # === Network Ports ===
-DEFAULT_PORT = 36669           # TV MQTT broker port
-DISCOVERY_PORT = 36671         # Hisense UDP discovery port
-SSDP_PORT = 1900              # Standard SSDP port
-UPNP_PORT = 38400             # UPnP XML descriptor port
+DEFAULT_PORT = 36669  # TV MQTT broker port
+DISCOVERY_PORT = 36671  # Hisense UDP discovery port
+SSDP_PORT = 1900  # Standard SSDP port
+UPNP_PORT = 38400  # UPnP XML descriptor port
 
 # === Network Addresses ===
 SSDP_ADDR = "239.255.255.250"  # SSDP multicast address
@@ -37,7 +37,7 @@ PROTOCOL_MIDDLE_THRESHOLD = 3000  # >= uses middle, < 3290
 PATTERN = "38D65DC30F45109A369A86FCE866A85B"
 VALUE_SUFFIX_MODERN = "h!i@s#$v%i^d&a*a"  # Protocol >= 3290
 VALUE_SUFFIX_LEGACY = "h*i&s%e!r^v0i1c9"  # Protocol < 3290
-TIME_XOR_CONSTANT = 0x5698_1477_2b03_a968
+TIME_XOR_CONSTANT = 0x5698_1477_2B03_A968
 
 # === Token Durations ===
 DEFAULT_ACCESS_TOKEN_DAYS = 7

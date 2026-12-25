@@ -42,6 +42,7 @@ if TYPE_CHECKING:
 @dataclass
 class MQTTCredentials:
     """MQTT connection credentials."""
+
     client_id: str
     username: str
     password: str
@@ -53,7 +54,7 @@ VALUE_SUFFIX = VALUE_SUFFIX_MODERN
 
 def _md5(s: str) -> str:
     """Calculate MD5 hash of string and return UPPERCASE hex digest."""
-    return hashlib.md5(s.encode('utf-8')).hexdigest().upper()
+    return hashlib.md5(s.encode("utf-8")).hexdigest().upper()
 
 
 def _sum_digits(n: int) -> int:
@@ -94,7 +95,7 @@ def generate_credentials(
     uuid = mac_address
     if ":" not in uuid and "-" not in uuid and len(uuid) == 12:
         # Convert flat MAC to colon format
-        uuid = ":".join(uuid[i:i+2] for i in range(0, 12, 2))
+        uuid = ":".join(uuid[i : i + 2] for i in range(0, 12, 2))
 
     # Step 1: Calculate race = pattern$uuid, then MD5
     race = f"{PATTERN}${uuid}"
@@ -127,11 +128,7 @@ def generate_credentials(
     # Step 5: Password = MD5(timestamp$value_md5)
     password = _md5(f"{timestamp}${value_md5}")
 
-    return MQTTCredentials(
-        client_id=client_id,
-        username=username,
-        password=password
-    )
+    return MQTTCredentials(client_id=client_id, username=username, password=password)
 
 
 def generate_credentials_static(mac_address: str) -> MQTTCredentials:
@@ -145,5 +142,5 @@ def generate_credentials_static(mac_address: str) -> MQTTCredentials:
     return MQTTCredentials(
         client_id=f"{uuid}$vidaa_common",
         username=DEFAULT_MQTT_USERNAME,
-        password=DEFAULT_MQTT_PASSWORD
+        password=DEFAULT_MQTT_PASSWORD,
     )

@@ -23,12 +23,15 @@ _LOGGER = logging.getLogger(__name__)
 
 class AuthMethod(Enum):
     """Authentication method based on transport protocol version."""
-    LEGACY = "legacy"    # < 3000: no XOR username, old suffix
-    MIDDLE = "middle"    # 3000-3285: XOR username, old suffix
-    MODERN = "modern"    # >= 3290: XOR username, new suffix
+
+    LEGACY = "legacy"  # < 3000: no XOR username, old suffix
+    MIDDLE = "middle"  # 3000-3285: XOR username, old suffix
+    MODERN = "modern"  # >= 3290: XOR username, new suffix
 
 
-def detect_protocol(host: str, port: int = UPNP_PORT, timeout: float = 5.0) -> Optional[int]:
+def detect_protocol(
+    host: str, port: int = UPNP_PORT, timeout: float = 5.0
+) -> Optional[int]:
     """Detect transport protocol version from TV's UPnP XML descriptor.
 
     Fetches http://{host}:{port}/MediaServer/rendererdevicedesc.xml and
@@ -49,14 +52,16 @@ def detect_protocol(host: str, port: int = UPNP_PORT, timeout: float = 5.0) -> O
 
         request = urllib.request.Request(url)
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            xml_content = response.read().decode('utf-8')
+            xml_content = response.read().decode("utf-8")
 
         # Parse XML and find transport_protocol
         root = ET.fromstring(xml_content)
 
         # Method 1: Look for transport_protocol as XML element
         for elem in root.iter():
-            if 'transport_protocol' in elem.tag.lower() or elem.tag.endswith('transport_protocol'):
+            if "transport_protocol" in elem.tag.lower() or elem.tag.endswith(
+                "transport_protocol"
+            ):
                 try:
                     protocol_version = int(elem.text.strip())
                     _LOGGER.info("Detected transport protocol: %d", protocol_version)
@@ -68,17 +73,23 @@ def detect_protocol(host: str, port: int = UPNP_PORT, timeout: float = 5.0) -> O
         # This handles the case where transport_protocol=XXXX is in modelDescription text
         for elem in root.iter():
             if elem.text:
-                match = re.search(r'transport_protocol[=:]\s*(\d+)', elem.text, re.IGNORECASE)
+                match = re.search(
+                    r"transport_protocol[=:]\s*(\d+)", elem.text, re.IGNORECASE
+                )
                 if match:
                     protocol_version = int(match.group(1))
-                    _LOGGER.info("Detected transport protocol: %d (from text)", protocol_version)
+                    _LOGGER.info(
+                        "Detected transport protocol: %d (from text)", protocol_version
+                    )
                     return protocol_version
 
         # Method 3: Search raw XML content as fallback
-        match = re.search(r'transport_protocol[=:]\s*(\d+)', xml_content, re.IGNORECASE)
+        match = re.search(r"transport_protocol[=:]\s*(\d+)", xml_content, re.IGNORECASE)
         if match:
             protocol_version = int(match.group(1))
-            _LOGGER.info("Detected transport protocol: %d (from raw XML)", protocol_version)
+            _LOGGER.info(
+                "Detected transport protocol: %d (from raw XML)", protocol_version
+            )
             return protocol_version
 
         _LOGGER.warning("transport_protocol not found in XML response")
