@@ -25,6 +25,14 @@ from .keys import KEY_NAME_MAP, ALL_KEYS
 from .wol import wake_tv, get_mac_from_ip
 
 
+def _get_tv_mac(host: str) -> Optional[str]:
+    """Resolve the TV's canonical MAC, falling back to the local ARP table."""
+    device = probe_ip(host, timeout=2.0)
+    if device and device.mac:
+        return device.mac
+    return get_mac_from_ip(host)
+
+
 def create_tv_client(tv_id: Optional[str] = None, ip: Optional[str] = None) -> VidaaTV:
     """Create TV client with config settings.
 
@@ -37,7 +45,7 @@ def create_tv_client(tv_id: Optional[str] = None, ip: Optional[str] = None) -> V
     """
     if ip:
         # Direct IP override - resolve MAC for dynamic auth
-        mac_address = get_mac_from_ip(ip)
+        mac_address = _get_tv_mac(ip)
         return VidaaTV(
             host=ip,
             port=DEFAULT_PORT,
@@ -57,11 +65,14 @@ def create_tv_client(tv_id: Optional[str] = None, ip: Optional[str] = None) -> V
     host = tv_config.get("host")
     port = tv_config.get("port", DEFAULT_PORT)
     brand = tv_config.get("brand", "his")
-    # MAC/UUID for dynamic auth - prefer device_id (network_type)
-    mac_address = tv_config.get("device_id") or tv_config.get("mac")
 
     if not host:
         raise ValueError(f"TV '{tv_id or 'default'}' has no host configured.")
+
+    # MAC/UUID for dynamic auth - prefer device_id (network_type)
+    mac_address = tv_config.get("device_id") or tv_config.get("mac")
+    if not mac_address:
+        mac_address = _get_tv_mac(host)
 
     return VidaaTV(
         host=host,

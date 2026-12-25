@@ -1,10 +1,13 @@
 """Configuration management for vidaa2mqtt."""
 
+import copy
 import os
 from pathlib import Path
-from typing import Any, Optional
+from typing import Optional
 
 import yaml
+
+from vidaa.config.database import SQLiteDatabase
 
 DEFAULT_CONFIG = {
     "mqtt": {
@@ -32,6 +35,14 @@ DEFAULT_CONFIG = {
     },
 }
 
+CONFIG_SEARCH_PATHS = [
+    Path("config.yaml"),
+    Path("/app/config.yaml"),
+    Path.home() / ".config" / "vidaa2mqtt" / "config.yaml",
+    Path("/etc/vidaa2mqtt/config.yaml"),
+]
+BRIDGE_CONFIG_KEY = "vidaa2mqtt.config"
+
 
 def deep_merge(base: dict, override: dict) -> dict:
     """Deep merge two dictionaries."""
@@ -44,37 +55,62 @@ def deep_merge(base: dict, override: dict) -> dict:
     return result
 
 
+def _apply_shared_config(config: dict, shared_config: dict) -> dict:
+    """Use common VIDAA settings when no separate bridge config was imported."""
+    mqtt = shared_config.get("mqtt", {})
+    config["mqtt"].update({key: value for key, value in mqtt.items() if value is not None})
+    config["options"] = deep_merge(config["options"], shared_config.get("options", {}))
+
+    tvs = shared_config.get("tvs", {})
+    default_tv_id = shared_config.get("default_tv")
+    tv_config = tvs.get(default_tv_id) if default_tv_id else None
+    if tv_config is None and default_tv_id:
+        tv_config = next(
+            (tv for tv in tvs.values() if tv.get("alias") == default_tv_id), None
+        )
+    if tv_config is None:
+        tv_config = next(iter(tvs.values()), None)
+    if tv_config is not None:
+        config["tv"] = deep_merge(config["tv"], tv_config)
+    return config
+
+
 def load_config(config_path: Optional[str] = None) -> dict:
-    """Load configuration from YAML file.
+    """Load bridge settings from SQLite, importing legacy YAML when needed.
 
     Args:
-        config_path: Path to config file. If None, searches default locations.
+        config_path: Optional legacy YAML path to import.
 
     Returns:
         Merged configuration dict
     """
-    # Search paths in order
-    search_paths = []
-    if config_path:
-        search_paths.append(Path(config_path))
-    search_paths.extend([
-        Path("config.yaml"),
-        Path("/app/config.yaml"),
-        Path.home() / ".config" / "vidaa2mqtt" / "config.yaml",
-        Path("/etc/vidaa2mqtt/config.yaml"),
-    ])
+    database = SQLiteDatabase()
+    stored_config = database.get_setting(BRIDGE_CONFIG_KEY)
+    config = copy.deepcopy(DEFAULT_CONFIG)
+    config_path_loaded = None
 
-    config = DEFAULT_CONFIG.copy()
-
-    for path in search_paths:
-        if path.exists():
-            with open(path) as f:
-                user_config = yaml.safe_load(f) or {}
+    if stored_config is not None:
+        config = deep_merge(config, stored_config)
+        config_path_loaded = database.path
+    else:
+        search_paths = ([Path(config_path)] if config_path else []) + CONFIG_SEARCH_PATHS
+        found_config = False
+        for path in dict.fromkeys(search_paths):
+            if not path.is_file():
+                continue
+            with open(path) as config_file:
+                user_config = yaml.safe_load(config_file) or {}
             config = deep_merge(config, user_config)
-            config["_config_path"] = str(path)
+            database.set_setting(BRIDGE_CONFIG_KEY, user_config)
+            config_path_loaded = path
+            found_config = True
             break
+        if not found_config:
+            shared_config = database.load_config()
+            if shared_config is not None:
+                config = _apply_shared_config(config, shared_config)
+                config_path_loaded = database.path
 
-    # Environment variable overrides
     env_mappings = {
         "MQTT_HOST": ("mqtt", "host"),
         "MQTT_PORT": ("mqtt", "port"),
@@ -88,17 +124,14 @@ def load_config(config_path: Optional[str] = None) -> dict:
         "POLL_INTERVAL": ("options", "poll_interval"),
         "LOG_LEVEL": ("options", "log_level"),
     }
-
     for env_var, (section, key) in env_mappings.items():
         value = os.environ.get(env_var)
         if value is not None:
-            # Convert port to int
-            if key == "port":
-                value = int(value)
-            elif key == "poll_interval":
+            if key in ("port", "poll_interval"):
                 value = int(value)
             config[section][key] = value
 
+    config["_config_path"] = str(config_path_loaded) if config_path_loaded else "defaults"
     return config
 
 

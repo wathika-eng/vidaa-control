@@ -46,6 +46,21 @@ vidaa launch netflix
 vidaa source hdmi1
 ```
 
+To keep a TV at a chosen volume from the repository checkout, run
+`./tv lock-volume 7`. The launcher uses the repository's `.venv` interpreter
+directly, so the virtualenv does not need to be activated.
+
+## Local data
+
+TV and MQTT configuration, authentication tokens, and saved preferences are stored in
+`~/.config/vidaa/vidaa.db` (SQLite). Existing YAML configuration and
+`tokens.json` files are imported when the database is first used; the originals
+are left in place. Set `VIDAA_DB_PATH` to use a different database file. The
+database is restricted to the current user's permissions because it contains
+authentication tokens. The volume-lock target and polling interval are saved
+as preferences; the current volume is read from the TV while the lock runs and
+is not persisted as a state snapshot.
+
 ### Python (sync)
 
 ```python
@@ -75,7 +90,7 @@ tv = AsyncVidaaTV(
     mac_address="AA:BB:CC:DD:EE:FF",
     use_dynamic_auth=True,
     enable_persistence=True,
-    storage=TokenStorage("tokens.json"),
+    storage=TokenStorage(),
 )
 
 if await tv.async_connect():

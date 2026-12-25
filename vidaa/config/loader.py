@@ -1,4 +1,4 @@
-"""Configuration loading with YAML support, env overrides, and migration."""
+"""SQLite configuration loading with YAML import and environment overrides."""
 
 import json
 import logging
@@ -19,6 +19,7 @@ from .schema import (
     get_tv_by_id_or_alias,
     get_device_id_by_alias,
 )
+from .database import SQLiteDatabase, get_database_path
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -64,10 +65,10 @@ _cached_path: Optional[Path] = None
 
 
 def load_config(config_path: Optional[str] = None, use_cache: bool = True) -> Dict[str, Any]:
-    """Load configuration from YAML file with environment overrides.
+    """Load configuration from SQLite, importing legacy YAML when needed.
 
     Args:
-        config_path: Explicit path to config file, or None to search
+        config_path: Legacy YAML path to import, or a SQLite database path
         use_cache: Use cached config if available
 
     Returns:
@@ -79,31 +80,50 @@ def load_config(config_path: Optional[str] = None, use_cache: bool = True) -> Di
         return _cached_config
 
     config = _deep_copy_config(DEFAULT_CONFIG)
-    loaded_path = None
+    database_path = Path(config_path) if config_path and Path(config_path).suffix in (
+        ".db", ".sqlite", ".sqlite3"
+    ) else get_database_path()
+    database = SQLiteDatabase(database_path)
+    stored_config = database.load_config()
+    loaded_path = database.path if stored_config is not None else None
 
-    # Build search paths
-    search_paths: List[Path] = []
-    if config_path:
-        search_paths.append(Path(config_path))
-    search_paths.extend(CONFIG_SEARCH_PATHS)
+    if stored_config is not None:
+        config = deep_merge(config, stored_config)
 
-    # Try YAML files first
-    if HAS_YAML:
-        for path in search_paths:
-            if path.suffix in ('.yaml', '.yml') and path.exists():
-                try:
-                    with open(path) as f:
-                        user_config = yaml.safe_load(f) or {}
-                    config = deep_merge(config, user_config)
-                    loaded_path = path
-                    _LOGGER.info("Loaded config from %s", path)
-                    break
-                except Exception as e:
-                    _LOGGER.warning("Failed to load %s: %s", path, e)
+    else:
+        # Build search paths and import an existing YAML configuration once.
+        search_paths: List[Path] = []
+        if config_path and database_path == get_database_path():
+            search_paths.append(Path(config_path))
+        search_paths.extend(CONFIG_SEARCH_PATHS)
 
-    # If no config found, check for legacy configs and migrate
-    if loaded_path is None:
-        config = _migrate_legacy_config(config)
+        yaml_loaded = False
+        if HAS_YAML:
+            for path in search_paths:
+                if path.suffix in ('.yaml', '.yml') and path.exists():
+                    try:
+                        with open(path) as f:
+                            user_config = yaml.safe_load(f) or {}
+                        config = deep_merge(config, user_config)
+                        _LOGGER.info("Imported config from %s", path)
+                        yaml_loaded = True
+                        break
+                    except Exception as e:
+                        _LOGGER.warning("Failed to load %s: %s", path, e)
+
+        # Import old CLI JSON and bridge configuration only if no unified YAML was found.
+        if not yaml_loaded:
+            config = _migrate_legacy_config(config)
+        legacy_tv = config.pop("tv", None)
+        if legacy_tv and legacy_tv.get("host") and not config.get("tvs"):
+            legacy_host = legacy_tv["host"]
+            config["tvs"][legacy_host] = deep_merge(
+                _deep_copy_config(DEFAULT_TV_CONFIG), legacy_tv
+            )
+            config["default_tv"] = legacy_host
+        if config != _deep_copy_config(DEFAULT_CONFIG):
+            database.save_config(config)
+            loaded_path = database.path
 
     # Apply environment variable overrides
     config = _apply_env_overrides(config)
@@ -231,30 +251,27 @@ def _apply_env_overrides(config: Dict) -> Dict:
 
 
 def save_config(config: Dict, path: Optional[Path] = None) -> bool:
-    """Save configuration to YAML file.
+    """Save configuration to the SQLite database.
 
     Args:
         config: Configuration dictionary to save
-        path: Destination path, or None for current directory
+        path: Optional database path (defaults to VIDAA_DB_PATH or the user database)
 
     Returns:
         True if saved successfully
     """
-    if not HAS_YAML:
-        _LOGGER.error("PyYAML not installed. Cannot save YAML config.")
-        return False
-
-    if path is None:
-        path = Path("config.yaml")
-
     # Remove internal metadata before saving
     save_data = {k: v for k, v in config.items() if not k.startswith("_")}
 
+    global _cached_config, _cached_path
+
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, 'w') as f:
-            yaml.safe_dump(save_data, f, default_flow_style=False, sort_keys=False)
-        _LOGGER.info("Saved config to %s", path)
+        database = SQLiteDatabase(path)
+        database.save_config(save_data)
+        _cached_config = dict(save_data)
+        _cached_config["_loaded_from"] = str(database.path)
+        _cached_path = database.path
+        _LOGGER.info("Saved config to %s", database.path)
         return True
     except Exception as e:
         _LOGGER.error("Failed to save config: %s", e)
@@ -275,9 +292,9 @@ def reload_config() -> Dict:
 
 
 def get_config_path() -> Optional[Path]:
-    """Get path of currently loaded config file."""
+    """Get the path of the SQLite database used for configuration."""
     load_config(use_cache=True)  # Ensure loaded
-    return _cached_path
+    return _cached_path or get_database_path()
 
 
 def get_tv_config(tv_id: Optional[str] = None) -> Optional[Dict]:

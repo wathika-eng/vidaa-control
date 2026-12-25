@@ -1,7 +1,7 @@
 """Unified configuration management for Vidaa TV control.
 
 Provides:
-- YAML-based configuration with environment variable overrides
+- SQLite-based configuration with legacy YAML import and environment overrides
 - Multi-TV support with device_id (network_type) as unique identifier
 - Unified token storage
 - Automatic migration from legacy JSON config
@@ -82,6 +82,7 @@ from .storage import (
     delete_token,
     get_token_status,
 )
+from .database import get_database_path, get_setting, set_setting
 
 
 __all__ = [
@@ -140,4 +141,7 @@ __all__ = [
     "save_token",
     "delete_token",
     "get_token_status",
+    "get_database_path",
+    "get_setting",
+    "set_setting",
 ]

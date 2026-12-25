@@ -1,4 +1,4 @@
-"""Token storage for persistent authentication.
+"""SQLite-backed token storage for persistent authentication.
 
 Stores authentication tokens keyed by device_id (network_type from TV).
 Supports backwards compatibility with host:port keys from legacy storage.
@@ -6,12 +6,12 @@ Supports backwards compatibility with host:port keys from legacy storage.
 
 import json
 import logging
-import os
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .constants import DEFAULT_ACCESS_TOKEN_DAYS, DEFAULT_REFRESH_TOKEN_DAYS, DEFAULT_PORT
+from .database import SQLiteDatabase, get_database_path
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -19,41 +19,72 @@ _LOGGER = logging.getLogger(__name__)
 class TokenStorage:
     """Manages persistent storage of authentication tokens per device."""
 
-    DEFAULT_STORAGE_PATH = Path.cwd() / "tokens.json"
+    DEFAULT_STORAGE_PATH = Path.home() / ".config" / "vidaa" / "vidaa.db"
 
     def __init__(self, storage_path: Optional[Path] = None):
         """Initialize token storage.
 
         Args:
-            storage_path: Path to token storage file. Defaults to ./tokens.json
+            storage_path: SQLite path, or a legacy JSON token file to import.
         """
-        self.storage_path = storage_path or self.DEFAULT_STORAGE_PATH
+        legacy_path = None
+        if storage_path is not None and Path(storage_path).suffix.lower() == ".json":
+            legacy_path = Path(storage_path).expanduser()
+            database_path = get_database_path()
+        else:
+            database_path = storage_path or get_database_path()
+
+        self.database = SQLiteDatabase(database_path)
+        self.storage_path = self.database.path
+        self._explicit_legacy_path = legacy_path
         self._ensure_storage_dir()
+        self._migrate_legacy_tokens()
 
     def _ensure_storage_dir(self):
-        """Create storage directory if it doesn't exist."""
+        """Create the database directory if it doesn't exist."""
         self.storage_path.parent.mkdir(parents=True, exist_ok=True)
 
     def _load_all(self) -> Dict[str, Any]:
         """Load all stored tokens."""
-        if not self.storage_path.exists():
-            return {}
-        try:
-            with open(self.storage_path, "r") as f:
-                return json.load(f)
-        except (json.JSONDecodeError, IOError):
-            return {}
+        return self.database.load_tokens()
 
     def _save_all(self, data: Dict[str, Any]):
         """Save all tokens to storage."""
         self._ensure_storage_dir()
-        with open(self.storage_path, "w") as f:
-            json.dump(data, f, indent=2)
-        # Restrict file permissions to owner-only (tokens are sensitive)
-        try:
-            os.chmod(self.storage_path, 0o600)
-        except OSError:
-            pass
+        self.database.save_tokens(data)
+
+    def _migrate_legacy_tokens(self):
+        """Import existing JSON token files once, without removing the originals."""
+        legacy_paths = [
+            Path.cwd() / "tokens.json",
+            Path.home() / "tokens.json",
+            Path.home() / ".config" / "vidaa" / "tokens.json",
+        ]
+        if self._explicit_legacy_path is not None:
+            legacy_paths.insert(0, self._explicit_legacy_path)
+
+        imported = self._load_all()
+        changed = False
+        for legacy_path in dict.fromkeys(legacy_paths):
+            if legacy_path.resolve() == self.storage_path.resolve() or not legacy_path.is_file():
+                continue
+            migration_key = f"legacy_tokens_imported:{legacy_path.resolve()}"
+            if self.database.get_metadata(migration_key):
+                continue
+            try:
+                with open(legacy_path, "r") as legacy_file:
+                    legacy_tokens = json.load(legacy_file)
+                if isinstance(legacy_tokens, dict):
+                    for key, token in legacy_tokens.items():
+                        imported.setdefault(key, token)
+                    changed = True
+                    _LOGGER.info("Imported tokens from %s", legacy_path)
+            except (json.JSONDecodeError, OSError) as exc:
+                _LOGGER.warning("Could not import legacy tokens from %s: %s", legacy_path, exc)
+            self.database.set_metadata(migration_key, "1")
+
+        if changed:
+            self._save_all(imported)
 
     def _find_token(self, device_id: Optional[str] = None, host: Optional[str] = None, port: int = DEFAULT_PORT) -> tuple:
         """Find token by device_id or host:port.
@@ -376,7 +407,16 @@ _default_storage: Optional[TokenStorage] = None
 def get_storage(storage_path: Optional[Path] = None) -> TokenStorage:
     """Get the default token storage instance."""
     global _default_storage
-    if _default_storage is None or storage_path is not None:
+    expected_path = (
+        get_database_path()
+        if storage_path is None or Path(storage_path).suffix.lower() == ".json"
+        else Path(storage_path).expanduser()
+    )
+    if (
+        _default_storage is None
+        or storage_path is not None
+        or _default_storage.storage_path != expected_path
+    ):
         _default_storage = TokenStorage(storage_path)
     return _default_storage
 

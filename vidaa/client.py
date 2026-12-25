@@ -224,18 +224,22 @@ class VidaaTV:
         if not saved_creds:
             # No saved credentials - need to generate or use static
             if use_dynamic_auth and mac_address:
-                # Generate fresh credentials for new pairing
-                creds = generate_credentials(
-                    mac_address=mac_address,
-                    brand=brand,
-                    auth_method=self._auth_method,
-                )
+                # Legacy TVs require the factory app's static credentials.
+                if self._auth_method == AuthMethod.LEGACY:
+                    creds = generate_credentials_static(mac_address)
+                    auth_label = "static legacy"
+                else:
+                    creds = generate_credentials(
+                        mac_address=mac_address,
+                        brand=brand,
+                        auth_method=self._auth_method,
+                    )
+                    auth_label = self._auth_method.value if self._auth_method else "auto"
                 self._mqtt_client_id = creds.client_id
                 self._username = creds.username
                 self._password = creds.password
                 # Use MQTT client_id for topics during pairing as well
                 self.client_id = creds.client_id
-                auth_label = self._auth_method.value if self._auth_method else "auto"
                 _LOGGER.debug("Using dynamic auth (%s): client_id=%s...", auth_label, creds.client_id[:30])
             else:
                 # Use static credentials
@@ -425,16 +429,20 @@ class VidaaTV:
         if self._auth_method in auth_methods:
             auth_methods = [m for m in auth_methods if m != self._auth_method]
 
-        for method in auth_methods:
-            _LOGGER.info("Trying %s authentication...", method.value)
-            self._auth_method = method
+        for method in [*auth_methods, None]:
+            if method is None:
+                _LOGGER.info("Trying static authentication...")
+                creds = generate_credentials_static(self.mac_address)
+            else:
+                _LOGGER.info("Trying %s authentication...", method.value)
+                self._auth_method = method
 
-            # Regenerate credentials with new auth method
-            creds = generate_credentials(
-                mac_address=self.mac_address,
-                brand=self.brand,
-                auth_method=method,
-            )
+                # Regenerate credentials with new auth method
+                creds = generate_credentials(
+                    mac_address=self.mac_address,
+                    brand=self.brand,
+                    auth_method=method,
+                )
 
             # Create new MQTT client with new credentials
             self._mqtt_client_id = creds.client_id
@@ -486,7 +494,8 @@ class VidaaTV:
                     time.sleep(0.1)
 
                 if self._connected:
-                    _LOGGER.info("Connected successfully with %s authentication!", method.value)
+                    auth_label = method.value if method else "static"
+                    _LOGGER.info("Connected successfully with %s authentication!", auth_label)
                     if auto_refresh and self._pending_token_refresh:
                         if not self.refresh_token(timeout=timeout):
                             _LOGGER.warning("Token refresh failed")
@@ -1011,8 +1020,14 @@ class VidaaTV:
         return self.send_key("KEY_STOP")
 
     # Volume control
-    def get_volume(self, timeout: float = 5.0) -> Optional[int]:
+    def get_volume(
+        self, timeout: float = 5.0, *, use_cache: bool = True
+    ) -> Optional[int]:
         """Get current volume level.
+
+        Args:
+            timeout: Maximum time to wait for a response
+            use_cache: Return the last known volume if the request times out
 
         Returns:
             Volume level (0-100) or None if failed
@@ -1020,14 +1035,15 @@ class VidaaTV:
         topic = get_topic(TOPIC_GET_VOLUME, self.client_id)
         # TV sends two responses: mute status (type=2) then volume (type=0).
         # Retry to catch the type=0 response if we get type=2 first.
-        deadline = time.time() + timeout
+        deadline = time.monotonic() + timeout
         self._response_event.clear()
-        self._publish(topic)
-        while time.time() < deadline:
-            remaining = deadline - time.time()
-            if remaining <= 0:
-                break
-            if self._response_event.wait(timeout=remaining):
+        if self._publish(topic):
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                if not self._response_event.wait(timeout=remaining):
+                    break
                 self._response_event.clear()
                 response = self._last_response
                 if response and isinstance(response, dict):
@@ -1042,10 +1058,8 @@ class VidaaTV:
                                 except (ValueError, TypeError):
                                     pass
                     _LOGGER.debug("Volume response: type=%s, data=%s", volume_type, response)
-            else:
-                break
         # Return cached volume if direct request failed
-        if self._cached_volume is not None:
+        if use_cache and self._cached_volume is not None:
             _LOGGER.debug("Using cached volume: %s", self._cached_volume)
             return self._cached_volume
         return None

@@ -1,0 +1,13 @@
+repos:
+  - repo: local
+    hooks:
+      - id: staged-diff-check
+        name: Check staged diff whitespace
+        entry: git diff --cached --check
+        language: system
+        pass_filenames: false
+      - id: pytest
+        name: Run test suite
+        entry: .venv/bin/python -m pytest -q
+        language: system
+        pass_filenames: false
